@@ -1,0 +1,116 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Semantic design tokens — components use these names, never raw hex values. */
+:root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --surface-2: #f8f9fb;
+    --fg: #0f172a;
+    --muted: #667085;
+    --line: #e7e9ee;
+    --line-strong: #d5d9e0;
+    --primary: #0071e3;
+    --primary-fg: #ffffff;
+    --primary-soft: #e8f1fd;
+    --success: #1f8a3b;
+    --success-soft: #e6f6ea;
+    --warning: #c2570c;
+    --warning-soft: #fff1e0;
+    --danger: #d70015;
+    --danger-soft: #fde8ea;
+    --neutral-soft: #eef0f3;
+    --ring: rgb(0 113 227 / 0.35);
+    --shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+    /* Chart series (validated light: CVD dE 23, dark: 19.6). Purchased and Free only. */
+    --series-purchased: #2a78d6;
+    --series-free: #1baf7a;
+    --grid: #eceef1;
+}
+
+.dark {
+    --bg: #0c111b;
+    --surface: #131a27;
+    --surface-2: #171f2e;
+    --fg: #e8edf7;
+    --muted: #94a3b8;
+    --line: #222c3d;
+    --line-strong: #31405f;
+    --primary: #3b8ef5;
+    --primary-fg: #ffffff;
+    --primary-soft: #16294a;
+    --success: #4ade80;
+    --success-soft: #12301f;
+    --warning: #fb9a3c;
+    --warning-soft: #3a2410;
+    --danger: #f87171;
+    --danger-soft: #3b1418;
+    --neutral-soft: #1f2a40;
+    --ring: rgb(59 142 245 / 0.45);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+    --series-purchased: #3987e5;
+    --series-free: #199e70;
+    --grid: #1f2a40;
+}
+
+@theme inline {
+    --font-sans: 'Inter', 'Kantumruy Pro', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-khmer: 'Kantumruy Pro', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+    --color-bg: var(--bg);
+    --color-surface: var(--surface);
+    --color-surface-2: var(--surface-2);
+    --color-fg: var(--fg);
+    --color-muted: var(--muted);
+    --color-line: var(--line);
+    --color-line-strong: var(--line-strong);
+    --color-primary: var(--primary);
+    --color-primary-fg: var(--primary-fg);
+    --color-primary-soft: var(--primary-soft);
+    --color-success: var(--success);
+    --color-success-soft: var(--success-soft);
+    --color-warning: var(--warning);
+    --color-warning-soft: var(--warning-soft);
+    --color-danger: var(--danger);
+    --color-danger-soft: var(--danger-soft);
+    --color-neutral-soft: var(--neutral-soft);
+}
+
+@layer base {
+    html {
+        color-scheme: light;
+        -webkit-text-size-adjust: 100%;
+    }
+    html.dark {
+        color-scheme: dark;
+    }
+    html:lang(km) body {
+        font-family: var(--font-khmer);
+        line-height: 1.6;
+    }
+    body {
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(--font-sans);
+        font-feature-settings: 'cv11', 'ss01';
+    }
+    :focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
+    input[type='number']::-webkit-inner-spin-button {
+        opacity: 0.4;
+    }
+}
+
+@layer components {
+    .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 0.875rem;
+    }
+    .tabular {
+        font-variant-numeric: tabular-nums;
+    }
+}
