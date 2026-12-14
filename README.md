@@ -24,6 +24,19 @@ composer run dev                          # app + Vite + queue worker + schedule
 Without `ADMIN_EMAIL`/`ADMIN_PASSWORD` in `.env`, a local Super Admin `admin@kneayerng.local` is created
 (see `database/seeders/AdminUserSeeder.php`). Demo users from `DemoSeeder` use the password printed by the seeder.
 
+## Run with Docker
+
+Runs the app, queue worker, scheduler, PostgreSQL 18 and Redis (cache, sessions, queue). Needs only Docker and a
+`.env` with `APP_KEY` and `DB_PASSWORD` set.
+
+```bash
+docker compose up -d --build --wait    # http://localhost:8090 — also run this after changing code
+docker compose logs -f app queue       # logs
+docker compose down                    # stop; data is kept (adding -v deletes it)
+```
+
+Set `APP_PORT` in `.env` to use another port. `compose.yaml` is for local use: it serves plain HTTP on this machine only.
+
 ## Useful commands
 
 | Command | Purpose |

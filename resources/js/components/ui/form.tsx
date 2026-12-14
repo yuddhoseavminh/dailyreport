@@ -33,7 +33,7 @@ export function Field({ label, error, hint, children, className }: { label: Reac
     const message = Array.isArray(error) ? error[0] : error;
     return (
         <label className={cn('block space-y-1.5', className)}>
-            <span className="text-[13px] font-medium text-fg/80">{label}</span>
+            <span className="block text-[13px] font-medium text-fg/80">{label}</span>
             {children}
             {message ? <span className="block text-xs text-danger">{message}</span> : hint ? <span className="block text-xs text-muted">{hint}</span> : null}
         </label>

@@ -40,24 +40,26 @@ function ScheduleCard({ s }: { s: Schedule }) {
         },
         onError: (e) => toast.error(errorMessage(e)),
     });
+    const changed = form.run_time !== s.run_time || form.is_active !== s.is_active;
     return (
-        <div className="rounded-2xl border border-line p-4">
-            <div className="flex items-center justify-between gap-2">
-                <div className="font-medium">{s.name}</div>
-                {s.last_status && <Badge tone={s.last_status === 'OK' ? 'success' : s.last_status === 'FAILED' ? 'danger' : 'warning'}>{s.last_status}</Badge>}
-            </div>
-            <div className="mt-1 text-xs text-muted">
-                {s.type === 'DAILY' ? 'Every day' : 'Last day of each month'} at the time below ({s.timezone}). Last run: {s.last_period ?? 'never'} · {fmtDateTime(s.last_run_at)}
-                {s.last_message && ` · ${s.last_message}`}
-            </div>
-            <div className="mt-3 flex flex-wrap items-end gap-3">
-                <Field label="Run time">
-                    <Input type="time" value={form.run_time} onChange={(e) => setForm({ ...form, run_time: e.target.value })} className="w-32" />
-                </Field>
-                <div className="pb-2">
-                    <Checkbox label="Enabled" checked={form.is_active} onChange={(v) => setForm({ ...form, is_active: v })} />
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
+            <div className="min-w-0 flex-1 basis-60">
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium">{s.name}</span>
+                    {s.last_status && <Badge tone={s.last_status === 'OK' ? 'success' : s.last_status === 'FAILED' ? 'danger' : 'warning'}>{s.last_status}</Badge>}
                 </div>
-                <Button size="sm" variant="secondary" loading={save.isPending} onClick={() => save.mutate()}>
+                <p className="mt-1 text-xs text-muted">
+                    {s.type === 'DAILY' ? 'Every day' : 'Last day of each month'} · {s.timezone}
+                </p>
+                <p className="mt-0.5 text-xs text-muted">
+                    Last run: {s.last_period ? `${s.last_period} · ${fmtDateTime(s.last_run_at)}` : 'never'}
+                    {s.last_message && ` · ${s.last_message}`}
+                </p>
+            </div>
+            <div className="flex items-center gap-3">
+                <Checkbox label="Enabled" checked={form.is_active} onChange={(v) => setForm({ ...form, is_active: v })} />
+                <Input type="time" aria-label={`Run time: ${s.name}`} value={form.run_time} onChange={(e) => setForm({ ...form, run_time: e.target.value })} className="w-32" />
+                <Button variant="secondary" disabled={!changed || !form.run_time} loading={save.isPending} onClick={() => save.mutate()}>
                     Save
                 </Button>
             </div>
@@ -96,7 +98,7 @@ export default function SettingsPage() {
     return (
         <>
             <PageHeader title={t('settings.title')} />
-            <div className="grid gap-4 xl:grid-cols-2">
+            <div className="grid items-start gap-4 xl:grid-cols-2">
                 <Card>
                     <CardHeader title="General" />
                     <CardBody className="space-y-4">
@@ -127,25 +129,27 @@ export default function SettingsPage() {
                         </Button>
                     </CardBody>
                 </Card>
-                <Card>
-                    <CardHeader title="Automation schedules" description="The server cron runs `php artisan schedule:run` every minute; these times decide when reports are sent." />
-                    <CardBody className="space-y-3">
-                        {data.schedules.map((s) => (
-                            <ScheduleCard key={s.id} s={s} />
-                        ))}
-                    </CardBody>
-                </Card>
-                <Card>
-                    <CardHeader title="Environment" description="Read-only. Timezone and queue come from the server .env file; the Telegram bot is set on the Telegram page." />
-                    <CardBody className="space-y-2 text-sm">
-                        <div className="flex justify-between"><span className="text-muted">Timezone</span><span>{data.environment.timezone}</span></div>
-                        <div className="flex justify-between"><span className="text-muted">Queue driver</span><span>{data.environment.queue}</span></div>
-                        <div className="flex justify-between">
-                            <span className="text-muted">Telegram bot</span>
-                            {data.environment.telegram_configured ? <Badge tone="success">Configured</Badge> : <Badge tone="danger">Not configured</Badge>}
+                <div className="space-y-4">
+                    <Card>
+                        <CardHeader title="Automation schedules" description="Choose when reports are sent to Telegram automatically." divider />
+                        <div className="divide-y divide-line">
+                            {data.schedules.map((s) => (
+                                <ScheduleCard key={s.id} s={s} />
+                            ))}
                         </div>
-                    </CardBody>
-                </Card>
+                    </Card>
+                    <Card>
+                        <CardHeader title="Environment" description="Read-only. Timezone and queue come from the server .env file; the Telegram bot is set on the Telegram page." />
+                        <CardBody className="space-y-2 text-sm">
+                            <div className="flex justify-between"><span className="text-muted">Timezone</span><span>{data.environment.timezone}</span></div>
+                            <div className="flex justify-between"><span className="text-muted">Queue driver</span><span>{data.environment.queue}</span></div>
+                            <div className="flex justify-between">
+                                <span className="text-muted">Telegram bot</span>
+                                {data.environment.telegram_configured ? <Badge tone="success">Configured</Badge> : <Badge tone="danger">Not configured</Badge>}
+                            </div>
+                        </CardBody>
+                    </Card>
+                </div>
             </div>
         </>
     );

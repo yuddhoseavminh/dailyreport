@@ -1,0 +1,113 @@
+name: dailyreport
+
+# App secrets (APP_KEY, DB_PASSWORD, ...) come from .env. The values below replace
+# the ones in .env that only make sense when running without Docker.
+x-app: &app
+  image: dailyreport-app
+  env_file: .env
+  restart: unless-stopped
+  environment: &app-env
+    APP_URL: http://localhost:${APP_PORT:-8090}
+    SANCTUM_STATEFUL_DOMAINS: localhost:${APP_PORT:-8090},127.0.0.1:${APP_PORT:-8090}
+    LOG_CHANNEL: stderr
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: 5432
+    DB_DATABASE: report_daily
+    DB_USERNAME: report_daily
+    DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    REDIS_PORT: 6379
+    REDIS_PASSWORD: "null"
+    CACHE_STORE: redis
+    SESSION_DRIVER: redis
+    # Own cookie name, so a copy running on another localhost port keeps its login.
+    SESSION_COOKIE: dailyreport_docker_session
+    QUEUE_CONNECTION: redis
+  volumes:
+    - app-storage:/app/storage/app
+
+x-after-migrate: &after-migrate
+  migrate:
+    condition: service_completed_successfully
+  redis:
+    condition: service_healthy
+
+services:
+  app:
+    <<: *app
+    build: .
+    ports:
+      - "127.0.0.1:${APP_PORT:-8090}:8000"
+    depends_on: *after-migrate
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/up"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # Runs once per start: creates or updates tables, then the repeatable seeders.
+  migrate:
+    <<: *app
+    pull_policy: never # built by the app service
+    restart: "no"
+    command: ["php", "artisan", "migrate", "--seed", "--force"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Telegram deliveries.
+  queue:
+    <<: *app
+    pull_policy: never # built by the app service
+    command: ["php", "artisan", "queue:work", "redis", "--sleep=3", "--tries=4", "--max-time=3600"]
+    stop_grace_period: 90s
+    healthcheck:
+      disable: true
+    depends_on: *after-migrate
+
+  # Daily and monthly report schedules.
+  scheduler:
+    <<: *app
+    pull_policy: never # built by the app service
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      disable: true
+    depends_on: *after-migrate
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: report_daily
+      POSTGRES_USER: report_daily
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U report_daily -d report_daily"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    # Saved to disk so queued jobs and logins survive a restart.
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  app-storage:
+  db-data:
+  redis-data:

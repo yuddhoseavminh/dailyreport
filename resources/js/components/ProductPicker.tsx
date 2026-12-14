@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react';
 import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
+import { useI18n } from '@/lib/i18n';
 import type { Lookups } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -17,6 +18,7 @@ export const ProductPicker = forwardRef<
         invalid?: boolean;
     }
 >(({ products, brandName, value, onSelect, placeholder, invalid }, ref) => {
+    const { t } = useI18n();
     const selected = products.find((p) => p.id === value);
     const [query, setQuery] = useState('');
     const [open, setOpen] = useState(false);
@@ -52,9 +54,11 @@ export const ProductPicker = forwardRef<
             <input
                 ref={ref}
                 className={cn(
-                    'h-10 w-full rounded-xl border bg-surface pr-3 pl-9 text-sm text-fg placeholder:text-muted/70 focus:border-primary focus:ring-4 focus:ring-[var(--ring)] focus:outline-none',
-                    invalid ? 'border-danger' : 'border-line',
+                    'h-9 w-full rounded-lg border bg-surface pr-3 pl-9 text-sm text-fg placeholder:text-muted/70 transition-shadow focus:border-primary focus:ring-3 focus:ring-[var(--ring)] focus:outline-none',
+                    invalid ? 'border-danger' : 'border-line-strong/70',
                 )}
+                aria-label={placeholder}
+                aria-invalid={invalid}
                 placeholder={selected ? selected.name : placeholder}
                 title={selected ? `${selected.code} · ${selected.name}` : undefined}
                 value={open ? query : selected ? selected.name : query}
@@ -87,7 +91,7 @@ export const ProductPicker = forwardRef<
             />
             {open && (
                 <ul ref={listRef} role="listbox" className="card absolute z-30 mt-1 max-h-80 w-full min-w-[min(28rem,calc(100vw-2rem))] overflow-y-auto p-1 shadow-xl">
-                    {results.length === 0 && <li className="px-3 py-2 text-sm text-muted">No products found</li>}
+                    {results.length === 0 && <li className="px-3 py-2 text-sm text-muted">{t('report.noProducts')}</li>}
                     {results.map((p, i) => (
                         <li
                             key={p.id}

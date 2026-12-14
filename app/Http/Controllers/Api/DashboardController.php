@@ -154,9 +154,9 @@ class DashboardController extends Controller
         $purchased = ProductType::Purchased->value;
         $rows = $this->approvedItems($branchIds, $brandId)
             ->whereBetween('r.report_date', [$start->format('Y-m-d'), $to->endOfMonth()->format('Y-m-d')])
-            ->groupBy(DB::raw('SUBSTR(r.report_date, 1, 7)'))
+            ->groupBy(DB::raw('SUBSTR(CAST(r.report_date AS CHAR(10)), 1, 7)'))
             ->select([
-                DB::raw('SUBSTR(r.report_date, 1, 7) as month'),
+                DB::raw('SUBSTR(CAST(r.report_date AS CHAR(10)), 1, 7) as month'),
                 DB::raw("SUM(CASE WHEN i.product_type = '$purchased' THEN i.quantity ELSE 0 END) as purchased"),
                 DB::raw("SUM(CASE WHEN i.product_type <> '$purchased' AND i.free_source = 'FROM_PURCHASE' THEN i.quantity ELSE 0 END) as free_from_purchase"),
                 DB::raw("SUM(CASE WHEN i.product_type <> '$purchased' AND i.free_source = 'EXTERNAL' THEN i.quantity ELSE 0 END) as free_external"),
