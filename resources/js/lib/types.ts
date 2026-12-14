@@ -14,7 +14,7 @@ export interface User {
     id: number;
     name: string;
     username: string | null;
-    email: string;
+    email: string | null;
     locale: 'en' | 'km';
     role: { id: number; slug: string; name: string } | null;
     permissions: string[];

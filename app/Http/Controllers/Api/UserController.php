@@ -77,25 +77,34 @@ class UserController extends Controller
         $this->guardSuperAdminRole($request, (int) $user->role_id, $user);
         $user->update(['is_active' => false]);
         $user->delete();
-        AuditLogger::log('user.deleted', $user, $user->only(['name', 'email']), null);
+        AuditLogger::log('user.deleted', $user, $user->only(['name', 'username', 'email']), null);
 
         return response()->json(['ok' => true]);
     }
 
     private function validated(Request $request, ?User $user = null): array
     {
+        $isSuperAdmin = $request->integer('role_id') === Role::where('slug', Permissions::SUPER_ADMIN)->value('id');
+        $allBranches = $request->has('all_branches') ? $request->boolean('all_branches') : (bool) $user?->all_branches;
+        $needsBranch = ! $isSuperAdmin && ! $allBranches;
+        $branchesMustBeSent = ! $user || $request->has('all_branches');
+
         return $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'username' => ['nullable', 'string', 'max:50', 'alpha_dash', Rule::unique('users')->ignore($user)],
-            'email' => ['required', 'email', 'max:150', Rule::unique('users')->ignore($user)],
+            'username' => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('users')->ignore($user)],
+            'email' => ['nullable', 'email', 'max:150', Rule::unique('users')->ignore($user)],
             'phone' => ['nullable', 'string', 'max:30'],
             'locale' => ['sometimes', 'in:en,km'],
             'role_id' => ['required', 'integer', 'exists:roles,id'],
             'is_active' => ['boolean'],
-            'password' => [$user ? 'nullable' : 'required', 'confirmed', Password::min(8)->letters()->numbers()],
-            'branch_ids' => ['sometimes', 'array'],
+            'password' => [$user ? 'nullable' : 'required', Password::min(8)->letters()->numbers()],
+            'all_branches' => ['sometimes', 'boolean'],
+            'branch_ids' => $needsBranch ? [$branchesMustBeSent ? 'required' : 'sometimes', 'array', 'min:1'] : ['sometimes', 'array'],
             'branch_ids.*' => ['integer', Rule::exists('branches', 'id')->whereNull('deleted_at')],
-        ]);
+        ], [
+            'branch_ids.required' => 'Select at least one branch, or all branches.',
+            'branch_ids.min' => 'Select at least one branch, or all branches.',
+        ], ['username' => 'ID', 'role_id' => 'role']);
     }
 
     /** Only a Super Admin may create, edit or remove Super Admin accounts. */

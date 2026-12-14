@@ -30,7 +30,10 @@ abstract class TestCase extends BaseTestCase
     /** @param list<Branch> $branches */
     protected function userWithRole(string $role, array $branches = []): User
     {
-        $user = User::factory()->create(['role_id' => Role::where('slug', $role)->value('id')]);
+        $user = User::factory()->create([
+            'role_id' => Role::where('slug', $role)->value('id'),
+            'all_branches' => $branches === [] && in_array($role, ['general_manager', 'report_approver'], true),
+        ]);
         $user->branches()->sync(collect($branches)->pluck('id'));
 
         return $user;

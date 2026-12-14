@@ -53,7 +53,7 @@ class DemoSeeder extends Seeder
         $roles = Role::pluck('id', 'slug');
         $mk = fn (string $username, string $role, array $branchIds = []) => tap(User::firstOrCreate(
             ['email' => "$username@kneayerng.local"],
-            ['name' => ucwords(str_replace('_', ' ', $username)), 'username' => $username, 'role_id' => $roles[$role], 'password' => 'Password123'],
+            ['name' => ucwords(str_replace('_', ' ', $username)), 'username' => $username, 'role_id' => $roles[$role], 'all_branches' => $branchIds === [], 'password' => 'Password123'],
         ), fn (User $u) => $u->branches()->syncWithoutDetaching($branchIds));
 
         $mk('general_manager', 'general_manager');

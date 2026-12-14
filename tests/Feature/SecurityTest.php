@@ -67,7 +67,7 @@ class SecurityTest extends TestCase
         $delegate->role->permissions()->attach(Permission::where('slug', 'users.manage')->first());
         $superRole = Role::where('slug', 'super_admin')->first();
 
-        $payload = ['name' => 'X', 'email' => 'x@example.com', 'role_id' => $superRole->id, 'password' => 'Passw0rd!', 'password_confirmation' => 'Passw0rd!'];
+        $payload = ['name' => 'X', 'username' => 'x1', 'email' => 'x@example.com', 'role_id' => $superRole->id, 'password' => 'Passw0rd!'];
         $this->actingAs($delegate)->postJson('/api/users', $payload)->assertForbidden();
         $this->actingAs($admin)->postJson('/api/users', $payload)->assertCreated();
         $this->assertNull(User::where('email', 'x@example.com')->first()->getAttribute('password_plain'));

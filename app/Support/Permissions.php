@@ -10,8 +10,6 @@ final class Permissions
 {
     public const DASHBOARD_VIEW = 'dashboard.view';
 
-    public const BRANCHES_ALL = 'branches.all_access';
-
     public const REPORTS_VIEW = 'reports.view';
 
     public const REPORTS_CREATE = 'reports.create';
@@ -49,7 +47,6 @@ final class Permissions
     {
         return [
             self::DASHBOARD_VIEW => ['name' => 'View dashboard', 'group' => 'dashboard'],
-            self::BRANCHES_ALL => ['name' => 'Access data of all branches', 'group' => 'branches'],
             self::REPORTS_VIEW => ['name' => 'View reports', 'group' => 'reports'],
             self::REPORTS_CREATE => ['name' => 'Create reports', 'group' => 'reports'],
             self::REPORTS_UPDATE_ANY => ['name' => 'Edit any editable report in assigned branches', 'group' => 'reports'],
@@ -79,9 +76,9 @@ final class Permissions
             ],
             'general_manager' => [
                 'name' => 'General Manager',
-                'description' => 'Views all branch reports, analytics and consolidated reports.',
+                'description' => 'Views branch reports, analytics and consolidated reports.',
                 'permissions' => [
-                    self::DASHBOARD_VIEW, self::BRANCHES_ALL, self::REPORTS_VIEW, self::REPORTS_EXPORT, self::AUDIT_VIEW,
+                    self::DASHBOARD_VIEW, self::REPORTS_VIEW, self::REPORTS_EXPORT, self::AUDIT_VIEW,
                 ],
             ],
             'branch_manager' => [
@@ -103,7 +100,7 @@ final class Permissions
                 'name' => 'Report Approver',
                 'description' => 'Reviews, approves, rejects and requests corrections.',
                 'permissions' => [
-                    self::DASHBOARD_VIEW, self::BRANCHES_ALL, self::REPORTS_VIEW, self::REPORTS_REVIEW,
+                    self::DASHBOARD_VIEW, self::REPORTS_VIEW, self::REPORTS_REVIEW,
                     self::REPORTS_REOPEN, self::REPORTS_EXPORT,
                 ],
             ],

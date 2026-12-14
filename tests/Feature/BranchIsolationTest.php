@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Branch;
-use App\Models\Permission;
 use Tests\TestCase;
 
 class BranchIsolationTest extends TestCase
@@ -81,10 +80,9 @@ class BranchIsolationTest extends TestCase
         $this->assertCount(2, $this->actingAs($gm)->getJson('/api/reports')->json('data'));
     }
 
-    public function test_approver_limited_to_assigned_branches_when_all_access_is_removed(): void
+    public function test_approver_is_limited_to_assigned_branches(): void
     {
         $approver = $this->userWithRole('report_approver', [$this->a]);
-        $approver->role->permissions()->detach(Permission::where('slug', 'branches.all_access')->first());
         $approver->flushPermissionCache();
         $report = $this->makeReport($this->b, [$this->item($this->product())], today()->format('Y-m-d'), false);
 

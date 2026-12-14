@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Eye, EyeOff, Plus } from 'lucide-react';
 import { Fragment, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,10 +20,11 @@ interface UserRow {
     id: number;
     name: string;
     username: string | null;
-    email: string;
+    email: string | null;
     phone: string | null;
     locale: string;
     is_active: boolean;
+    all_branches: boolean;
     last_login_at: string | null;
     role_id: number;
     role: { id: number; slug: string; name: string } | null;
@@ -43,6 +45,9 @@ interface RolesResponse {
     permissions: { id: number; slug: string; name: string; group: string }[];
 }
 
+/** Chip id for "All branches"; real branch ids start at 1. */
+const ALL_BRANCHES = 0;
+
 function useRoles() {
     return useQuery({ queryKey: ['roles'], queryFn: async () => (await api.get<RolesResponse>('/roles')).data });
 }
@@ -56,17 +61,25 @@ function UsersTab() {
     const { data: branches } = useQuery({ queryKey: ['all-branches'], queryFn: async () => (await api.get('/branches', { params: { per_page: 500 } })).data.data as { id: number; name: string }[] });
     const [form, setForm] = useState<Record<string, unknown> | null>(null);
 
+    const [showPassword, setShowPassword] = useState(false);
+
     const edit = (u?: UserRow) => {
+        setShowPassword(false);
         setErrors({});
         setForm(
             u
-                ? { id: u.id, name: u.name, username: u.username ?? '', email: u.email, phone: u.phone ?? '', role_id: String(u.role_id), is_active: u.is_active, locale: u.locale, branch_ids: u.branches.map((b) => b.id), password: '', password_confirmation: '' }
-                : { name: '', username: '', email: '', phone: '', role_id: String(roles?.roles.find((r) => r.slug === 'staff')?.id ?? ''), is_active: true, locale: 'en', branch_ids: [], password: '', password_confirmation: '' },
+                ? { id: u.id, name: u.name, username: u.username ?? '', email: u.email ?? '', phone: u.phone ?? '', role_id: String(u.role_id), is_active: u.is_active, locale: u.locale, all_branches: u.all_branches, branch_ids: u.branches.map((b) => b.id), password: '' }
+                : { name: '', username: '', role_id: String(roles?.roles.find((r) => r.slug === 'staff')?.id ?? ''), is_active: true, all_branches: false, branch_ids: [], password: '' },
         );
     };
     const s = (k: string) => String(form?.[k] ?? '');
     const role = roles?.roles.find((r) => String(r.id) === s('role_id'));
-    const allBranches = role?.permissions.includes('branches.all_access') || role?.slug === 'super_admin';
+    const isSuperAdmin = role?.slug === 'super_admin';
+    // "All branches" is the first chip; picking it clears single branches and the other way round.
+    const chooseBranches = (ids: number[]) => {
+        const all = ids.includes(ALL_BRANCHES) && !form?.all_branches;
+        setForm({ ...form, all_branches: all, branch_ids: all ? [] : ids.filter((id) => id !== ALL_BRANCHES) });
+    };
 
     return (
         <>
@@ -106,10 +119,10 @@ function UsersTab() {
                                     <Tr key={u.id}>
                                         <Td>
                                             <div className="font-medium">{u.name}</div>
-                                            <div className="text-xs text-muted">{u.username ? `@${u.username} · ` : ''}{u.email}</div>
+                                            <div className="text-xs text-muted">{[u.username && `ID: ${u.username}`, u.email].filter(Boolean).join(' · ')}</div>
                                         </Td>
                                         <Td><Badge tone="primary">{u.role?.name ?? '—'}</Badge></Td>
-                                        <Td className="max-w-60 truncate text-muted">{u.branches.map((b) => b.name).join(', ') || '—'}</Td>
+                                        <Td className="max-w-60 truncate text-muted">{u.all_branches || u.role?.slug === 'super_admin' ? t('common.allBranches') : u.branches.map((b) => b.name).join(', ') || '—'}</Td>
                                         <Td className="whitespace-nowrap text-muted">{fmtDateTime(u.last_login_at)}</Td>
                                         <Td>{u.is_active ? <Badge tone="success">{t('common.active')}</Badge> : <Badge>{t('common.inactive')}</Badge>}</Td>
                                         <Td><RowActions label={u.name} onEdit={() => edit(u)} onDelete={() => remove.mutate(u.id)} /></Td>
@@ -124,42 +137,77 @@ function UsersTab() {
             <Dialog
                 open={!!form}
                 onOpenChange={(v) => !v && setForm(null)}
-                title={form?.id ? t('common.edit') : t('common.new')}
+                title={form?.id ? t('users.edit') : t('users.new')}
                 size="lg"
                 footer={
                     <>
                         <Button variant="secondary" onClick={() => setForm(null)}>{t('common.cancel')}</Button>
-                        <Button loading={save.isPending} onClick={() => form && save.mutate({ ...form, username: s('username') || null } as never, { onSuccess: () => setForm(null) })}>{t('common.save')}</Button>
+                        <Button loading={save.isPending} onClick={() => form && save.mutate(form as never, { onSuccess: () => setForm(null) })}>{t('common.save')}</Button>
                     </>
                 }
             >
                 {form && (
                     <div className="grid gap-4 sm:grid-cols-2">
-                        <Field label={t('common.name')} error={errors.name}><Input value={s('name')} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
-                        <Field label="Username" error={errors.username}><Input value={s('username')} onChange={(e) => setForm({ ...form, username: e.target.value })} /></Field>
-                        <Field label="Email" error={errors.email}><Input type="email" value={s('email')} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
-                        <Field label="Phone" error={errors.phone}><Input value={s('phone')} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
-                        <Field label="Role" error={errors.role_id} hint={role?.description}>
+                        <Field label={t('common.name')} error={errors.name}>
+                            <Input autoFocus autoComplete="off" value={s('name')} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+                        </Field>
+                        <Field label={t('users.id')} error={errors.username} hint={t('users.idHint')}>
+                            <Input autoComplete="off" autoCapitalize="none" value={s('username')} onChange={(e) => setForm({ ...form, username: e.target.value })} />
+                        </Field>
+                        <Field label={t('auth.password')} error={errors.password} hint={form.id ? t('users.passwordKeep') : t('users.passwordHint')}>
+                            <div className="relative">
+                                <Input type={showPassword ? 'text' : 'password'} autoComplete="new-password" className="pr-10" value={s('password')} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+                                <button
+                                    type="button"
+                                    className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center text-muted hover:text-fg"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    aria-label={showPassword ? t('users.hidePassword') : t('users.showPassword')}
+                                >
+                                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                                </button>
+                            </div>
+                        </Field>
+                        <Field label={t('users.role')} error={errors.role_id} hint={role?.description}>
                             <Select value={s('role_id')} onChange={(e) => setForm({ ...form, role_id: e.target.value })}>
                                 {roles?.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                             </Select>
                         </Field>
-                        <Field label="Language">
-                            <Select value={s('locale')} onChange={(e) => setForm({ ...form, locale: e.target.value })}>
-                                <option value="en">English</option>
-                                <option value="km">ខ្មែរ</option>
-                            </Select>
-                        </Field>
-                        <Field label={t('nav.branches')} className="sm:col-span-2" hint={allBranches ? 'This role can access every branch.' : 'The user only sees data of these branches.'}>
-                            <ChipSelect options={(branches ?? []).map((b) => ({ id: b.id, label: b.name }))} value={(form.branch_ids as number[]) ?? []} onChange={(v) => setForm({ ...form, branch_ids: v })} />
-                        </Field>
-                        <Field label={t('auth.password')} error={errors.password} hint={form.id ? 'Leave empty to keep the current password.' : 'At least 8 characters with letters and numbers.'}>
-                            <Input type="password" autoComplete="new-password" value={s('password')} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-                        </Field>
-                        <Field label="Confirm password">
-                            <Input type="password" autoComplete="new-password" value={s('password_confirmation')} onChange={(e) => setForm({ ...form, password_confirmation: e.target.value })} />
-                        </Field>
-                        <Checkbox label={t('common.active')} checked={!!form.is_active} onChange={(v) => setForm({ ...form, is_active: v })} />
+                        <div className="space-y-1.5 sm:col-span-2">
+                            <div className="text-[13px] font-medium text-fg/80">{t('common.branch')}</div>
+                            {isSuperAdmin ? (
+                                <p className="text-sm text-muted">{t('users.allBranches')}</p>
+                            ) : (
+                                <>
+                                    <ChipSelect
+                                        options={[{ id: ALL_BRANCHES, label: t('common.allBranches') }, ...(branches ?? []).map((b) => ({ id: b.id, label: b.name }))]}
+                                        value={form.all_branches ? [ALL_BRANCHES] : (form.branch_ids as number[])}
+                                        onChange={chooseBranches}
+                                    />
+                                    {errors.branch_ids ? (
+                                        <p className="text-xs text-danger">{errors.branch_ids[0]}</p>
+                                    ) : branches?.length === 0 ? (
+                                        <p className="text-xs text-muted">{t('users.noBranches')} <Link to="/branches" className="font-medium text-primary hover:underline">{t('branches.title')}</Link></p>
+                                    ) : (
+                                        <p className="text-xs text-muted">{t('users.branchHint')}</p>
+                                    )}
+                                </>
+                            )}
+                        </div>
+                        {!!form.id && (
+                            <>
+                                <Field label="Email" error={errors.email}><Input type="email" value={s('email')} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+                                <Field label="Phone" error={errors.phone}><Input value={s('phone')} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+                                <Field label="Language">
+                                    <Select value={s('locale')} onChange={(e) => setForm({ ...form, locale: e.target.value })}>
+                                        <option value="en">English</option>
+                                        <option value="km">ខ្មែរ</option>
+                                    </Select>
+                                </Field>
+                                <div className="flex items-end pb-2">
+                                    <Checkbox label={t('common.active')} checked={!!form.is_active} onChange={(v) => setForm({ ...form, is_active: v })} />
+                                </div>
+                            </>
+                        )}
                     </div>
                 )}
             </Dialog>

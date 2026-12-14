@@ -14,7 +14,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['role_id', 'name', 'username', 'email', 'phone', 'locale', 'is_active', 'password'])]
+#[Fillable(['role_id', 'name', 'username', 'email', 'phone', 'locale', 'is_active', 'all_branches', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -30,6 +30,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'is_active' => 'boolean',
+            'all_branches' => 'boolean',
             'password' => 'hashed',
         ];
     }
@@ -78,7 +79,7 @@ class User extends Authenticatable
      */
     public function accessibleBranchIds(): ?array
     {
-        if ($this->hasPermission(Permissions::BRANCHES_ALL)) {
+        if ($this->isSuperAdmin() || $this->all_branches) {
             return null;
         }
 
