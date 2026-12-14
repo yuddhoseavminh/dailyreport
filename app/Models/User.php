@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Validation\Rules\Password;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['role_id', 'name', 'username', 'email', 'phone', 'locale', 'is_active', 'all_branches', 'password'])]
@@ -48,6 +49,12 @@ class User extends Authenticatable
     public function isSuperAdmin(): bool
     {
         return $this->role?->slug === Permissions::SUPER_ADMIN;
+    }
+
+    /** Staff may use a short PIN; Super Admin accounts control the whole system and need a stronger password. */
+    public static function passwordRule(bool $isSuperAdmin): Password
+    {
+        return $isSuperAdmin ? Password::min(8)->letters()->numbers() : Password::min(4);
     }
 
     /** @return list<string> */

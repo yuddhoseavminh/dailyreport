@@ -11,7 +11,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 class UserController extends Controller
 {
@@ -97,7 +96,7 @@ class UserController extends Controller
             'locale' => ['sometimes', 'in:en,km'],
             'role_id' => ['required', 'integer', 'exists:roles,id'],
             'is_active' => ['boolean'],
-            'password' => [$user ? 'nullable' : 'required', Password::min(8)->letters()->numbers()],
+            'password' => [$user ? 'nullable' : 'required', User::passwordRule($isSuperAdmin)],
             'all_branches' => ['sometimes', 'boolean'],
             'branch_ids' => $needsBranch ? [$branchesMustBeSent ? 'required' : 'sometimes', 'array', 'min:1'] : ['sometimes', 'array'],
             'branch_ids.*' => ['integer', Rule::exists('branches', 'id')->whereNull('deleted_at')],

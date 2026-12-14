@@ -9,7 +9,6 @@ use App\Services\ReportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -62,7 +61,7 @@ class AuthController extends Controller
         $data = $request->validate([
             'locale' => ['sometimes', 'in:en,km'],
             'current_password' => ['required_with:password', 'current_password'],
-            'password' => ['sometimes', 'confirmed', Password::min(8)->letters()->numbers()],
+            'password' => ['sometimes', 'confirmed', User::passwordRule($user->isSuperAdmin())],
         ]);
 
         $user->fill(collect($data)->only(['locale', 'password'])->all())->save();

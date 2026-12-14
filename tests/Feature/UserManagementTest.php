@@ -58,6 +58,18 @@ class UserManagementTest extends TestCase
         }
     }
 
+    public function test_password_needs_four_characters_but_super_admin_needs_a_stronger_one(): void
+    {
+        $admin = $this->userWithRole('super_admin');
+        $create = fn (string $role, string $password) => $this->actingAs($admin)
+            ->postJson('/api/users', $this->payload($role, ['username' => $role, 'password' => $password, 'all_branches' => true]));
+
+        $create('staff', '123')->assertJsonValidationErrors('password');
+        $create('staff', '1234')->assertCreated();
+        $create('super_admin', '1234')->assertJsonValidationErrors('password');
+        $create('super_admin', 'Secret123')->assertCreated();
+    }
+
     public function test_id_must_be_unique(): void
     {
         $admin = $this->userWithRole('super_admin');

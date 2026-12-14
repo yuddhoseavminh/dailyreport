@@ -154,7 +154,7 @@ function UsersTab() {
                         <Field label={t('users.id')} error={errors.username} hint={t('users.idHint')}>
                             <Input autoComplete="off" autoCapitalize="none" value={s('username')} onChange={(e) => setForm({ ...form, username: e.target.value })} />
                         </Field>
-                        <Field label={t('auth.password')} error={errors.password} hint={form.id ? t('users.passwordKeep') : t('users.passwordHint')}>
+                        <Field label={t('auth.password')} error={errors.password} hint={form.id ? t('users.passwordKeep') : isSuperAdmin ? t('users.passwordHintAdmin') : t('users.passwordHint')}>
                             <div className="relative">
                                 <Input type={showPassword ? 'text' : 'password'} autoComplete="new-password" className="pr-10" value={s('password')} onChange={(e) => setForm({ ...form, password: e.target.value })} />
                                 <button
