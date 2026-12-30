@@ -6,6 +6,7 @@ import { EmptyState } from './components/ui/misc';
 import { useAuth } from './lib/auth';
 import LoginPage from './pages/LoginPage';
 
+const SalesReportsPage = lazy(() => import('./pages/reports/SalesReportsPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const ReportFormPage = lazy(() => import('./pages/reports/ReportFormPage'));
 const ReportDetailPage = lazy(() => import('./pages/reports/ReportDetailPage'));
@@ -66,6 +67,7 @@ export function App() {
                 <Route path="/login" element={<Navigate to={(location.state as { from?: string })?.from ?? '/'} replace />} />
                 <Route element={<AppLayout />}>
                     <Route index element={g(['dashboard.view'], <DashboardPage />)} />
+                    <Route path="sales-reports" element={g(['reports.view'], <SalesReportsPage />)} />
                     <Route path="reports" element={g(['reports.view'], <ReportHistoryPage />)} />
                     <Route path="reports/new" element={g(['reports.create'], <ReportFormPage />)} />
                     <Route path="reports/:id" element={g(['reports.view'], <ReportDetailPage />)} />

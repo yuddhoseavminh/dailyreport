@@ -65,6 +65,8 @@ export interface Approval {
 export interface Report {
     id: number;
     report_number: string;
+    sales_revenue: string | null;
+    revenue_currency: 'USD' | 'KHR';
     report_date: string;
     status: ReportStatus;
     version: number;

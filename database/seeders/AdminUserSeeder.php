@@ -25,8 +25,8 @@ class AdminUserSeeder extends Seeder
 
                 return;
             }
-            $email = 'admin@kneayerng.local';
-            $password = 'Admin@12345';
+            $email = 'Kneayerng';
+            $password = '123456';
         }
 
         $existing = User::withTrashed()->where('email', $email)->first();

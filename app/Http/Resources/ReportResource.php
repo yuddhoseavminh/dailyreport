@@ -20,6 +20,8 @@ class ReportResource extends JsonResource
             'status' => $this->status->value,
             'version' => $this->version,
             'note' => $this->note,
+            'sales_revenue' => $this->sales_revenue,
+            'revenue_currency' => $this->revenue_currency,
             'rejection_reason' => $this->rejection_reason,
             'branch' => $this->whenLoaded('branch', fn () => $this->branch->only(['id', 'code', 'name', 'name_km'])),
             'creator' => $this->whenLoaded('creator', fn () => $this->creator->only(['id', 'name'])),

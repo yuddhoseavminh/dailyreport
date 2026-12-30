@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\ReportAttachmentController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ReportItemController;
 use App\Http\Controllers\Api\RoleController;
+use App\Http\Controllers\Api\SalesReportController;
 use App\Http\Controllers\Api\SummaryController;
 use App\Http\Controllers\Api\SystemController;
 use App\Http\Controllers\Api\TelegramController;
@@ -34,6 +35,14 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('summaries/daily', [SummaryController::class, 'daily']);
     Route::get('summaries/monthly', [SummaryController::class, 'monthly']);
     Route::get('summaries/{type}/export', [SummaryController::class, 'export']);
+
+    Route::middleware(['permission:'.P::REPORTS_VIEW, 'permission:'.P::REPORTS_EXPORT])
+        ->get('sales-reports/export', [SalesReportController::class, 'export']);
+    Route::middleware('permission:'.P::REPORTS_VIEW)->get('sales-reports', [SalesReportController::class, 'index']);
+    Route::middleware('permission:'.P::REPORTS_CREATE)->group(function () {
+        Route::post('sales-reports', [SalesReportController::class, 'store']);
+        Route::put('sales-reports/{salesReport}', [SalesReportController::class, 'update']);
+    });
 
     Route::apiResource('reports', ReportController::class);
     Route::prefix('reports/{report}')->group(function () {

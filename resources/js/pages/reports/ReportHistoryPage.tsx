@@ -41,6 +41,7 @@ export function ReportsTable({ params, page, onPage, empty }: { params: Record<s
                         <Th className="text-right">{t('common.items')}</Th>
                         <Th className="text-right">{t('qty.purchased')}</Th>
                         <Th className="text-right">{t('type.FREE')}</Th>
+                        <Th className="text-right">{t('report.salesRevenue')}</Th>
                         <Th>{t('common.createdBy')}</Th>
                         <Th>{t('status.SUBMITTED')}</Th>
                     </tr>
@@ -62,6 +63,7 @@ export function ReportsTable({ params, page, onPage, empty }: { params: Record<s
                             <Td className="text-right tabular">{r.items_count}</Td>
                             <Td className="text-right tabular">{fmt(r.purchased_qty)}</Td>
                             <Td className="text-right tabular">{fmt(r.free_qty)}</Td>
+                            <Td className="whitespace-nowrap text-right tabular">{r.sales_revenue === null ? '–' : `${fmt(r.sales_revenue)} ${r.revenue_currency}`}</Td>
                             <Td className="text-muted">{r.creator?.name}</Td>
                             <Td className="whitespace-nowrap text-muted">{fmtDateTime(r.submitted_at)}</Td>
                         </Tr>

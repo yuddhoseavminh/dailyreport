@@ -230,6 +230,7 @@ export default function ReportDetailPage() {
                 <div className="space-y-3">
                     <Card>
                         <CardBody className="space-y-2 text-sm">
+                            <Row label={t('report.salesRevenue')} value={report.sales_revenue === null ? '–' : `${fmt(report.sales_revenue)} ${report.revenue_currency}`} />
                             <Row label={t('common.createdBy')} value={report.creator?.name} />
                             <Row label={t('status.SUBMITTED')} value={fmtDateTime(report.submitted_at)} />
                             <Row label={t('status.APPROVED')} value={report.approver ? `${report.approver.name} · ${fmtDateTime(report.approved_at)}` : '–'} />

@@ -45,6 +45,7 @@ const NAV: { label: TKey; items: NavItem[] }[] = [
     {
         label: 'nav.reporting',
         items: [
+            { to: '/sales-reports', label: 'nav.salesReports', icon: BarChart3, perms: ['reports.view'] },
             { to: '/reports/new', label: 'nav.createReport', icon: PlusCircle, perms: ['reports.create'] },
             { to: '/approvals', label: 'nav.approvals', icon: CheckCircle2, perms: ['reports.review'], badge: 'approvals' },
             { to: '/reports', label: 'nav.history', icon: History, perms: ['reports.view'] },

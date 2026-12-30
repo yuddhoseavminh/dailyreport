@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 class ReportService
 {
     /**
-     * @param  array{report_date: string, branch_id: int, note?: string|null, items: list<array<string, mixed>>}  $data
+     * @param  array{report_date: string, branch_id: int, note?: string|null, sales_revenue?: numeric-string|null, revenue_currency?: string, items: list<array<string, mixed>>}  $data
      */
     public function create(User $user, array $data, bool $submit = false): Report
     {
@@ -39,6 +39,8 @@ class ReportService
                 'status' => ReportStatus::Draft,
                 'version' => 1,
                 'note' => $data['note'] ?? null,
+                'sales_revenue' => $data['sales_revenue'] ?? null,
+                'revenue_currency' => $data['revenue_currency'] ?? 'USD',
             ]);
 
             // Id-based suffix keeps numbers unique without a race-prone counter.
@@ -61,7 +63,7 @@ class ReportService
     }
 
     /**
-     * @param  array{report_date?: string, note?: string|null, items: list<array<string, mixed>>}  $data
+     * @param  array{report_date?: string, note?: string|null, sales_revenue?: numeric-string|null, revenue_currency?: string, items: list<array<string, mixed>>}  $data
      */
     public function update(Report $report, User $user, array $data): Report
     {
@@ -74,6 +76,8 @@ class ReportService
             $before = $this->snapshot($report);
             $report->fill([
                 'report_date' => $data['report_date'] ?? $report->report_date,
+                'sales_revenue' => array_key_exists('sales_revenue', $data) ? $data['sales_revenue'] : $report->sales_revenue,
+                'revenue_currency' => $data['revenue_currency'] ?? $report->revenue_currency,
                 'note' => array_key_exists('note', $data) ? $data['note'] : $report->note,
             ])->save();
             $this->syncItems($report, $data['items']);
@@ -205,6 +209,8 @@ class ReportService
             'status' => $report->status->value,
             'version' => $report->version,
             'note' => $report->note,
+            'sales_revenue' => $report->sales_revenue,
+            'revenue_currency' => $report->revenue_currency,
             'items' => $report->items->map(fn ($item) => [
                 'line_no' => $item->line_no,
                 'brand_id' => $item->brand_id,

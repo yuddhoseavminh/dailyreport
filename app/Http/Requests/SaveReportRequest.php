@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\FreeSource;
 use App\Enums\ProductType;
+use App\Models\Report;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,6 +29,8 @@ class SaveReportRequest extends FormRequest
                 ? ['required', 'integer', Rule::exists('branches', 'id')->where('is_active', true)->whereNull('deleted_at')]
                 : ['prohibited'],
             'note' => ['nullable', 'string', 'max:2000'],
+            'sales_revenue' => ['nullable', 'numeric', 'min:0', 'max:999999999999.99', 'decimal:0,2'],
+            'revenue_currency' => ['sometimes', 'required', Rule::in(['USD', 'KHR'])],
             'submit' => ['sometimes', 'boolean'],
             'items' => ['required', 'array', 'min:1', 'max:500'],
             'items.*.brand_id' => ['nullable', 'integer', Rule::exists('brands', 'id')->where('is_active', true)->whereNull('deleted_at')],

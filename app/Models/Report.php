@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
     'report_number', 'report_date', 'branch_id', 'created_by', 'status', 'version', 'note',
+    'sales_revenue', 'revenue_currency',
     'submitted_at', 'reviewed_by', 'reviewed_at', 'approved_by', 'approved_at', 'rejection_reason',
 ])]
 class Report extends Model
@@ -24,6 +25,7 @@ class Report extends Model
             'report_date' => 'date:Y-m-d',
             'status' => ReportStatus::class,
             'version' => 'integer',
+            'sales_revenue' => 'decimal:2',
             'submitted_at' => 'datetime',
             'reviewed_at' => 'datetime',
             'approved_at' => 'datetime',

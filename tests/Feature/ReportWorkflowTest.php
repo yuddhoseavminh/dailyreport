@@ -46,6 +46,52 @@ class ReportWorkflowTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'report.created']);
     }
 
+    public function test_staff_can_save_update_and_clear_daily_sales_revenue(): void
+    {
+        $staff = $this->userWithRole('staff', [$this->branch]);
+        $items = [$this->item($this->product())];
+        $response = $this->actingAs($staff)->postJson('/api/reports', [
+            'report_date' => today()->format('Y-m-d'),
+            'branch_id' => $this->branch->id,
+            'sales_revenue' => '1250.75',
+            'revenue_currency' => 'USD',
+            'items' => $items,
+        ]);
+
+        $response->assertCreated()->assertJsonPath('data.sales_revenue', '1250.75')
+            ->assertJsonPath('data.revenue_currency', 'USD');
+        $id = $response->json('data.id');
+        $this->assertDatabaseHas('reports', ['id' => $id, 'sales_revenue' => '1250.75', 'revenue_currency' => 'USD']);
+        $this->assertSame('1250.75', app(ReportService::class)->snapshot(Report::findOrFail($id))['sales_revenue']);
+
+        $this->putJson("/api/reports/{$id}", ['items' => $items, 'sales_revenue' => '50000', 'revenue_currency' => 'KHR'])
+            ->assertOk()->assertJsonPath('data.sales_revenue', '50000.00')->assertJsonPath('data.revenue_currency', 'KHR');
+        $this->putJson("/api/reports/{$id}", ['items' => $items])
+            ->assertOk()->assertJsonPath('data.sales_revenue', '50000.00');
+        $this->getJson('/api/reports')->assertOk()->assertJsonPath('data.0.sales_revenue', '50000.00');
+        $this->putJson("/api/reports/{$id}", ['items' => $items, 'sales_revenue' => null])
+            ->assertOk()->assertJsonPath('data.sales_revenue', null);
+        $this->assertDatabaseHas('reports', ['id' => $id, 'sales_revenue' => null]);
+    }
+
+    public function test_invalid_sales_revenue_and_currency_return_422_without_creating_report(): void
+    {
+        $staff = $this->userWithRole('staff', [$this->branch]);
+        $payload = [
+            'report_date' => today()->format('Y-m-d'),
+            'branch_id' => $this->branch->id,
+            'items' => [$this->item($this->product())],
+        ];
+
+        foreach (['-1', 'abc', '1.234', '1000000000000'] as $revenue) {
+            $this->actingAs($staff)->postJson('/api/reports', $payload + ['sales_revenue' => $revenue])
+                ->assertUnprocessable()->assertJsonValidationErrors('sales_revenue');
+        }
+        $this->postJson('/api/reports', $payload + ['sales_revenue' => '10', 'revenue_currency' => 'EUR'])
+            ->assertUnprocessable()->assertJsonValidationErrors('revenue_currency');
+        $this->assertDatabaseCount('reports', 0);
+    }
+
     public function test_item_validation_rules(): void
     {
         $staff = $this->userWithRole('staff', [$this->branch]);
